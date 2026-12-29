@@ -112,23 +112,59 @@ function waitReady() {
 
 function refresh() { $('compare').disabled = !(ready && slots.A && slots.B); }
 
+let squad = [];
+let current = -1;
+
+function clearSlot(key) {
+  slots[key] = null;
+  $('frame' + key).textContent = key === 'A' ? 'From FUFA record or squad book' : 'Take a clear front photo';
+  $('hint' + key).textContent = '';
+  $('result').style.display = 'none';
+  refresh();
+}
+
+function selectPlayer(i) {
+  if (i < 0 || i >= squad.length) return;
+  current = i;
+  const p = squad[i];
+  $('squad').value = p.id;
+  clearSlot('B');
+  setSlot('A', p.photo, `${p.num} ${p.name}`);
+  const u = new URL(location.href); u.searchParams.set('player', p.id); history.replaceState(null, '', u);
+  updateStepper();
+}
+
+function updateStepper() {
+  const has = squad.length > 0;
+  $('stepper').hidden = !has;
+  if (!has) return;
+  $('prevP').disabled = current <= 0;
+  $('nextP').disabled = current >= squad.length - 1;
+  const checked = new Set(readLog().map((r) => r.player));
+  const done = squad.filter((p) => checked.has(`${p.num} ${p.name}`)).length;
+  $('stepText').textContent = current >= 0 ? `Player ${current + 1} of ${squad.length} · ${done} checked` : `${squad.length} players · ${done} checked`;
+}
+
 function loadSquad() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(SQUAD_KEY)); } catch (e) { /* ignore */ }
-  const players = (s && Array.isArray(s.players)) ? s.players.slice().sort((a, b) => (a.num || 0) - (b.num || 0)) : [];
+  const all = (s && Array.isArray(s.players)) ? s.players.slice().sort((a, b) => (a.num || 0) - (b.num || 0)) : [];
+  squad = all.filter((p) => p.photo);
   const sel = $('squad');
-  if (!players.length) { sel.options[0].textContent = 'Squad book is empty on this phone'; return; }
-  players.forEach((p) => {
+  if (!all.length) { sel.options[0].textContent = 'Squad book is empty on this phone'; updateStepper(); return; }
+  all.forEach((p) => {
     const o = document.createElement('option');
     o.value = p.id;
     o.textContent = `${p.num} · ${p.name}${p.photo ? '' : ' (no photo)'}`;
     o.disabled = !p.photo;
     sel.appendChild(o);
   });
-  sel.addEventListener('change', () => {
-    const p = players.find((x) => x.id === sel.value);
-    if (p && p.photo) setSlot('A', p.photo, `${p.num} ${p.name}`);
-  });
+  sel.addEventListener('change', () => selectPlayer(squad.findIndex((x) => x.id === sel.value)));
+  $('prevP').addEventListener('click', () => selectPlayer(current - 1));
+  $('nextP').addEventListener('click', () => selectPlayer(current + 1));
+  const want = new URLSearchParams(location.search).get('player');
+  const i = want ? squad.findIndex((x) => x.id === want) : -1;
+  if (i >= 0) selectPlayer(i); else updateStepper();
 }
 
 function onFile(input, key) {
@@ -136,7 +172,7 @@ function onFile(input, key) {
     const f = input.files[0];
     if (!f) return;
     const src = await fileToDataURL(f);
-    if (key === 'A') $('squad').value = '';
+    if (key === 'A') { $('squad').value = ''; current = -1; updateStepper(); }
     setSlot(key, src, key === 'A' ? (f.name || 'uploaded record photo') : null);
     input.value = '';
   });
@@ -144,6 +180,7 @@ function onFile(input, key) {
 
 $('compare').addEventListener('click', () => {
   if (!slots.A || !slots.B) return;
+  $('afterMsg').hidden = true;
   const s = similarity(slots.A.embedding, slots.B.embedding);
   const b = band(s);
   const r = $('result');
@@ -164,6 +201,10 @@ document.querySelectorAll('.decide .btn').forEach((btn) => btn.addEventListener(
   last = null;
   renderLog();
   $('result').style.display = 'none';
+  updateStepper();
+  if (current >= 0 && current < squad.length - 1) {
+    $('afterMsg').hidden = false;
+  }
 }));
 
 function readLog() { try { return JSON.parse(localStorage.getItem(LOG_KEY)) || []; } catch (e) { return []; } }
@@ -180,12 +221,10 @@ $('clearLog').addEventListener('click', () => { if (confirm('Clear the check log
 onFile($('fileA'), 'A');
 onFile($('fileB'), 'B');
 onFile($('camB'), 'B');
-loadSquad();
 renderLog();
+loadSquad();
+$('afterNext').addEventListener('click', () => { $('afterMsg').hidden = true; selectPlayer(current + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('../sw.js').catch(() => {});
-}
 
 window.faceCheck = { describe, similarity, band, human, ready: () => ready };
 init();

@@ -36,6 +36,8 @@
   .card .status-suspended { color:#a00; font-weight:600; }
   .card .actions { display:flex; gap:4px; padding:0 8px 8px; }
   .card .actions button { flex:1; padding:5px; font-size:12px; }
+  .card .actions .btn-link { flex:1; padding:5px; font-size:12px; text-align:center; border-radius:6px; background:var(--accent); color:#fff; text-decoration:none; }
+  .card .actions { flex-wrap:wrap; }
   .empty { color:var(--muted); padding:20px; text-align:center; }
   .printhead { display:none; }
   @media print {
@@ -50,7 +52,7 @@
 <body>
 <header>
   <h1 id="clubTitle">Club Squad Book</h1>
-  <p>Offline list of our registered players, for our own matchday preparation. <a href="../" style="color:#fff">Home</a> · <a href="../face-check/" style="color:#fff">Face check</a></p>
+  <p>Offline list of our registered players, for our own matchday preparation.</p>
 </header>
 <div class="note"><strong>Convenience only, not proof.</strong> This book is made by the club, so it proves nothing to the opponent or NRFA. The official check is the player's record on the FUFA system. Data stays on this device only.</div>
 <main>
@@ -160,7 +162,8 @@
         '<div class="body"><span class="num">' + esc(p.num) + '</span><div class="name">' + esc(p.name) + '</div>' +
         '<div class="meta">' + [esc(p.pos), p.lic ? 'Lic ' + esc(p.lic) : ''].filter(Boolean).join(' · ') + '</div>' +
         '<div class="meta status-' + st.toLowerCase() + '">' + esc(st) + '</div></div>' +
-        '<div class="actions"><button class="ghost" data-edit="' + p.id + '">Edit</button><button class="danger" data-del="' + p.id + '">Remove</button></div></div>';
+        '<div class="actions">' + (p.photo ? '<a class="btn-link" href="../face-check/?player=' + encodeURIComponent(p.id) + '">Face check</a>' : '') +
+        '<button class="ghost" data-edit="' + p.id + '">Edit</button><button class="danger" data-del="' + p.id + '">Remove</button></div></div>';
     }).join('');
   }
 
@@ -237,8 +240,8 @@
   });
 
   render();
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('../sw.js').catch(function () {});
 })();
 </script>
+<script src="../assets/nav.js" data-page="squad"></script>
 </body>
 </html>

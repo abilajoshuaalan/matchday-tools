@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a5c36">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -11,28 +11,58 @@
   body { margin:0; font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:#fafafa; color:#111; }
   header { background:#0a5c36; color:#fff; padding:16px; }
   header h1 { margin:0; font-size:20px; }
+  header p { margin:2px 0 0; font-size:13px; opacity:.9; }
   main { padding:16px; max-width:560px; margin:0 auto; }
-  a.big { display:block; background:#fff; border:1px solid #ddd; border-radius:10px; padding:16px; margin:0 0 12px; text-decoration:none; color:#111; }
-  a.big strong { display:block; font-size:18px; color:#0a5c36; }
-  .status { font-size:13px; color:#666; margin:8px 0 16px; }
+  h2 { font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:#666; margin:18px 0 8px; }
+  a.big { display:flex; align-items:center; gap:12px; background:#fff; border:1px solid #ddd; border-radius:10px; padding:14px; margin:0 0 10px; text-decoration:none; color:#111; }
+  a.big .n { flex:none; width:32px; height:32px; border-radius:50%; background:#0a5c36; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; }
+  a.big strong { display:block; font-size:17px; color:#0a5c36; }
+  a.big small { display:block; color:#555; font-size:13px; }
+  a.big .go { margin-left:auto; color:#0a5c36; font-size:22px; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .stat { background:#fff; border:1px solid #ddd; border-radius:10px; padding:10px; text-align:center; }
+  .stat b { display:block; font-size:22px; color:#0a5c36; }
+  .stat span { font-size:12px; color:#555; }
+  .status { font-size:13px; color:#666; margin:10px 0; }
   .note { font-size:13px; color:#8a5a00; background:#fff6e0; border:1px solid #f0dca8; border-radius:8px; padding:10px; }
 </style>
 </head>
 <body>
-<header><h1>Matchday Tools</h1></header>
+<header>
+  <h1>Matchday Tools</h1>
+  <p>Get ready for the 2-hour joint player check.</p>
+</header>
 <main>
-  <a class="big" href="squad-book/"><strong>Squad book</strong>Our registered players with photos, saved on this phone.</a>
-  <a class="big" href="face-check/"><strong>Face check</strong>Compare a player's face with the photo on his record.</a>
+  <div class="stats" aria-label="On this phone">
+    <div class="stat"><b id="sPlayers">0</b><span>players saved</span></div>
+    <div class="stat"><b id="sPhotos">0</b><span>with photo</span></div>
+    <div class="stat"><b id="sChecks">0</b><span>face checks</span></div>
+  </div>
+
+  <h2>Matchday steps</h2>
+  <a class="big" href="squad-book/"><span class="n">1</span><span><strong>Squad book</strong><small>Day before: copy each player from the FUFA record.</small></span><span class="go" aria-hidden="true">›</span></a>
+  <a class="big" href="checklist/"><span class="n">2</span><span><strong>Checklist</strong><small>Who brings what, and the venue timeline.</small></span><span class="go" aria-hidden="true">›</span></a>
+  <a class="big" href="face-check/"><span class="n">3</span><span><strong>Face check</strong><small>At T-2h: compare each player with his record photo.</small></span><span class="go" aria-hidden="true">›</span></a>
+
   <div class="status" id="status">Checking offline readiness…</div>
   <div class="note">Club-made tools for our own preparation. They do not replace the official check on the FUFA system, and the face score is only a hint. Player data stays on this phone; save a backup file from the squad book.</div>
 </main>
+<script src="assets/nav.js" data-page="home"></script>
 <script>
-  var st = document.getElementById('status');
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; })
-      .then(function () { st.textContent = 'Saved for offline use on this phone.'; })
-      .catch(function () { st.textContent = 'Offline saving not available in this browser. Use Chrome.'; });
-  } else { st.textContent = 'Offline saving not available in this browser. Use Chrome.'; }
+  (function () {
+    var s = {}, log = [];
+    try { s = JSON.parse(localStorage.getItem('squadbook.v1')) || {}; } catch (e) {}
+    try { log = JSON.parse(localStorage.getItem('facecheck.log.v1')) || []; } catch (e) {}
+    var p = Array.isArray(s.players) ? s.players : [];
+    document.getElementById('sPlayers').textContent = p.length;
+    document.getElementById('sPhotos').textContent = p.filter(function (x) { return x.photo; }).length;
+    document.getElementById('sChecks').textContent = log.length;
+    var st = document.getElementById('status');
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      navigator.serviceWorker.ready.then(function () { st.textContent = 'Saved for offline use on this phone.'; });
+      setTimeout(function () { if (!navigator.serviceWorker.controller && /Checking/.test(st.textContent)) st.textContent = 'Saving for offline use… keep this page open a moment.'; }, 4000);
+    } else { st.textContent = 'Offline saving not available in this browser. Use Chrome.'; }
+  })();
 </script>
 </body>
 </html>
