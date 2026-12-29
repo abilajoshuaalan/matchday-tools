@@ -67,6 +67,22 @@
   details.flags { margin:10px 0; font-size:13px; }
   details.flags summary { cursor:pointer; color:var(--warn); font-weight:600; }
   details.flags ul { margin:6px 0; padding-left:18px; }
+  .slot .actions .btn { flex:1 1 100%; }
+  .abis { background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px; margin-top:10px; font-size:13px; }
+  .abis.warn { border:2px solid var(--bad); background:#fdecec; }
+  .abis b { color:var(--accent); }
+  .abis .bad { color:var(--bad); font-weight:700; }
+  .cam { position:fixed; inset:0; z-index:100; background:#000; display:flex; flex-direction:column; }
+  .cam[hidden] { display:none; }
+  .cam video { flex:1; width:100%; height:100%; object-fit:cover; }
+  .cam video.mirror { transform:scaleX(-1); }
+  .cam .oval { position:absolute; left:50%; top:45%; width:min(62vw,300px); aspect-ratio:3/4; transform:translate(-50%,-50%); border:4px dashed rgba(255,255,255,.85); border-radius:50%; box-shadow:0 0 0 200vmax rgba(0,0,0,.35); transition:border-color .15s; }
+  .cam .oval.good { border-color:#2ecc71; border-style:solid; }
+  .cam .camTop { position:absolute; top:0; left:0; right:0; color:#fff; text-align:center; padding:12px; font-weight:600; background:linear-gradient(rgba(0,0,0,.6),transparent); }
+  .cam .camMsg { position:absolute; left:0; right:0; bottom:84px; text-align:center; color:#fff; font-size:18px; font-weight:600; text-shadow:0 1px 3px #000; padding:0 12px; }
+  .cam .camBar { position:absolute; left:0; right:0; bottom:0; display:flex; gap:8px; padding:12px; padding-bottom:calc(12px + env(safe-area-inset-bottom)); background:rgba(0,0,0,.6); }
+  .cam .camBar button { flex:1; padding:12px 6px; font-size:15px; border-radius:8px; border:1px solid #fff; background:transparent; color:#fff; }
+  .cam .camBar #camShot { background:#fff; color:#000; font-weight:600; }
   @media print { header,.note,.pair,#compare,.result,.lcheck,.status,.noprint { display:none !important; } body { background:#fff; } }
 </style>
 </head>
@@ -90,6 +106,7 @@
         <button type="button" class="btn ghost" id="nextP" aria-label="Next player">›</button>
       </div>
       <div class="actions">
+        <button type="button" class="btn ghost" id="camA">Camera: photograph record screen</button>
         <label class="btn ghost">Upload / screenshot<input type="file" id="fileA" accept="image/*"></label>
       </div>
       <div class="hint" id="hintA"></div>
@@ -98,12 +115,15 @@
       <h2>2. Player now</h2>
       <div class="frame" id="frameB">Take a clear front photo</div>
       <div class="actions">
-        <label class="btn">Take photo<input type="file" id="camB" accept="image/*" capture="user"></label>
+        <button type="button" class="btn" id="liveB">Live camera</button>
+        <label class="btn ghost">Phone camera<input type="file" id="camB" accept="image/*" capture="user"></label>
         <label class="btn ghost">Upload<input type="file" id="fileB" accept="image/*"></label>
       </div>
       <div class="hint" id="hintB"></div>
     </div>
   </div>
+
+  <div class="abis" id="abis" hidden></div>
 
   <button class="btn" id="compare" disabled>Compare faces</button>
 
@@ -143,6 +163,13 @@
 
   <div class="after" id="afterMsg" hidden>Saved. <button type="button" class="btn" id="afterNext">Next player ›</button></div>
 
+  <section class="lcheck" id="scan">
+    <h2>Squad face scan</h2>
+    <p class="small">Compares every photo in our squad book with every other one, to spot one person saved under two names (like the duplicate records in the Tapo FC case).</p>
+    <button type="button" class="btn ghost" id="scanBtn">Scan our squad for look-alikes</button>
+    <div id="scanOut" class="small" style="margin-top:8px"></div>
+  </section>
+
   <h3>Check log (this match)</h3>
   <table><thead><tr><th>Time</th><th>Player</th><th>Face</th><th>Checks</th><th>Reps decided</th></tr></thead><tbody id="log"></tbody></table>
   <div class="actions noprint">
@@ -151,6 +178,17 @@
   </div>
   <p class="small">Score bands are rough and untested on our own players. Small or blurry ID photos, poor light, and teenagers whose faces change all lower the score. Always look yourself.</p>
 </main>
+<div class="cam" id="cam" hidden role="dialog" aria-modal="true" aria-label="Camera">
+  <video id="camVideo" playsinline muted autoplay></video>
+  <div class="oval" id="oval"></div>
+  <div class="camTop" id="camTitle">Live camera</div>
+  <div class="camMsg" id="camMsg">Starting camera…</div>
+  <div class="camBar">
+    <button type="button" id="camFlip">Flip camera</button>
+    <button type="button" id="camShot">Capture now</button>
+    <button type="button" id="camClose">Cancel</button>
+  </div>
+</div>
 <script src="../assets/nav.js" data-page="face"></script>
 <script type="module" src="app.js"></script>
 </body>

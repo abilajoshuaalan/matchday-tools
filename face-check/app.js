@@ -18,8 +18,8 @@ const human = new Human({
     mesh: { enabled: true },
     iris: { enabled: false },
     emotion: { enabled: false },
-    antispoof: { enabled: false },
-    liveness: { enabled: false },
+    antispoof: { enabled: true },
+    liveness: { enabled: true },
     description: { enabled: true },
   },
   body: { enabled: false }, hand: { enabled: false }, object: { enabled: false },
@@ -73,7 +73,7 @@ export async function describe(img) {
   if (faces.length > 1) warn.push('More than one face; using the biggest.');
   if (f.box[2] < 80) warn.push('Face is small; result less reliable.');
   if ((f.faceScore || f.score || 1) < 0.5) warn.push('Face not clear; result less reliable.');
-  return { embedding: f.embedding, warn };
+  return { embedding: f.embedding, warn, real: f.real, live: f.live };
 }
 
 export function similarity(a, b) { return human.match.similarity(a, b); }
@@ -98,7 +98,13 @@ async function setSlot(key, src, label) {
     const d = await describe(img);
     if (d.error) { hint.textContent = d.error; refresh(); return; }
     slots[key] = { embedding: d.embedding, label };
-    hint.textContent = d.warn.length ? d.warn.join(' ') : 'Face found.';
+    let msg = d.warn.length ? d.warn.join(' ') : 'Face found.';
+    if (key === 'B') {
+      const lv = realHint(d.real, d.live);
+      if (lv) msg += ' ' + lv;
+      runAbis();
+    }
+    hint.textContent = msg;
   } catch (e) {
     frame.textContent = 'Could not open that picture.';
     hint.textContent = '';
@@ -302,5 +308,180 @@ loadSquad();
 $('afterNext').addEventListener('click', () => { $('afterMsg').hidden = true; selectPlayer(current + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 
 
-window.faceCheck = { describe, similarity, band, human, ready: () => ready };
+// ---------- Is he real? (hint only) ----------
+// antispoof "real" and liveness "live" are 0..1 confidences from the library's models.
+export function realHint(real, live) {
+  if (typeof real !== 'number' && typeof live !== 'number') return '';
+  const r = typeof real === 'number' ? real : 1, l = typeof live === 'number' ? live : 1;
+  if (r >= 0.5 && l >= 0.5) return 'Real-face check: looks like a live face.';
+  return 'Real-face check: may be a printed photo or a screen. Look closely.';
+}
+
+// ---------- Live camera with face guide and auto-capture ----------
+const cam = { stream: null, target: 'B', facing: 'user', running: false, good: 0, last: null };
+const NEED_GOOD = 4;
+
+async function openCam(target) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { alert('This browser cannot open the camera. Use "Phone camera" instead.'); return; }
+  cam.target = target;
+  cam.facing = target === 'B' ? 'user' : 'environment';
+  $('camTitle').textContent = target === 'B' ? 'Player now: look straight at the camera' : 'Record photo: point at the FUFA record screen';
+  $('cam').hidden = false;
+  document.body.style.overflow = 'hidden';
+  await startStream();
+}
+
+async function startStream() {
+  stopStream();
+  $('camMsg').textContent = 'Starting camera…';
+  try {
+    cam.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: cam.facing, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
+    const v = $('camVideo');
+    v.srcObject = cam.stream;
+    v.classList.toggle('mirror', cam.facing === 'user');
+    await v.play();
+    if (!ready) { $('camMsg').textContent = 'Loading face models…'; await waitReady(); }
+    cam.running = true; cam.good = 0; cam.last = null;
+    loop();
+  } catch (e) {
+    $('camMsg').textContent = 'Camera blocked or not available. Allow camera access, or use "Phone camera".';
+  }
+}
+
+function stopStream() {
+  cam.running = false;
+  if (cam.stream) { cam.stream.getTracks().forEach((t) => t.stop()); cam.stream = null; }
+}
+
+function closeCam() {
+  stopStream();
+  $('cam').hidden = true;
+  document.body.style.overflow = '';
+}
+
+// Quality rules: one face, big enough, centred, clear. Returns a message or '' when good.
+export function judgeFrame(faces, vw, vh, target) {
+  if (!faces.length) return target === 'B' ? 'Bring the face into the oval' : 'Point at the photo on the record screen';
+  if (target === 'B' && faces.length > 1) return 'Only one person in the frame';
+  const f = faces.slice().sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3])[0];
+  const [x, y, w, h] = f.box;
+  const minW = target === 'B' ? 0.28 : 0.12;
+  if (w / vw < minW) return 'Move closer';
+  if (w / vw > 0.85) return 'Move back a little';
+  const cx = (x + w / 2) / vw - 0.5, cy = (y + h / 2) / vh - 0.45;
+  if (Math.abs(cx) > 0.15 || Math.abs(cy) > 0.18) return 'Centre the face in the oval';
+  if ((f.faceScore ?? f.score ?? 1) < 0.6) return 'Hold still, face the light';
+  return '';
+}
+
+async function loop() {
+  if (!cam.running) return;
+  const v = $('camVideo');
+  try {
+    const res = await human.detect(v, { face: { description: { enabled: false }, liveness: { enabled: cam.target === 'B' }, antispoof: { enabled: cam.target === 'B' } } });
+    const faces = res.face || [];
+    const msg = judgeFrame(faces, v.videoWidth, v.videoHeight, cam.target);
+    const ok = !msg;
+    cam.good = ok ? cam.good + 1 : 0;
+    $('oval').classList.toggle('good', ok);
+    $('camMsg').textContent = ok ? `Hold still… ${'●'.repeat(cam.good)}${'○'.repeat(Math.max(0, NEED_GOOD - cam.good))}` : msg;
+    if (cam.good >= NEED_GOOD) { capture(); return; }
+  } catch (e) { /* skip frame */ }
+  setTimeout(loop, 120);
+}
+
+function capture() {
+  const v = $('camVideo');
+  if (!v.videoWidth) return;
+  const c = document.createElement('canvas');
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  const g = c.getContext('2d');
+  if (cam.facing === 'user') { g.translate(c.width, 0); g.scale(-1, 1); }
+  g.drawImage(v, 0, 0);
+  const url = c.toDataURL('image/jpeg', 0.9);
+  const target = cam.target;
+  closeCam();
+  if (target === 'A') { $('squad').value = ''; current = -1; updateStepper(); }
+  setSlot(target, url, target === 'A' ? ($('pname').value || 'record photo (camera)') : null);
+}
+
+$('liveB').addEventListener('click', () => openCam('B'));
+$('camA').addEventListener('click', () => openCam('A'));
+$('camClose').addEventListener('click', closeCam);
+$('camShot').addEventListener('click', capture);
+$('camFlip').addEventListener('click', () => { cam.facing = cam.facing === 'user' ? 'environment' : 'user'; startStream(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('cam').hidden) closeCam(); });
+
+// ---------- Small ABIS: search the whole squad (1:N) ----------
+const squadEmb = new Map(); // player id -> embedding
+
+async function ensureSquadEmb(onProgress) {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(SQUAD_KEY)); } catch (e) { /* ignore */ }
+  const all = (s && Array.isArray(s.players)) ? s.players.filter((p) => p.photo) : [];
+  let i = 0;
+  for (const p of all) {
+    i++;
+    const key = p.id + ':' + p.photo.length;
+    if (!squadEmb.has(key)) {
+      try {
+        const d = await describe(await loadImage(p.photo));
+        squadEmb.set(key, d.embedding ? { p, emb: d.embedding } : { p, emb: null });
+      } catch (e) { squadEmb.set(key, { p, emb: null }); }
+    }
+    if (onProgress) onProgress(i, all.length);
+  }
+  const keys = new Set(all.map((p) => p.id + ':' + p.photo.length));
+  return [...squadEmb.entries()].filter(([k]) => keys.has(k)).map(([, v]) => v);
+}
+
+export function rankMatches(emb, people) {
+  return people.filter((x) => x.emb).map((x) => ({ p: x.p, s: similarity(emb, x.emb) })).sort((a, b) => b.s - a.s);
+}
+
+async function runAbis() {
+  const box = $('abis');
+  if (!slots.B) { box.hidden = true; return; }
+  box.hidden = false; box.className = 'abis';
+  box.textContent = 'Searching our squad…';
+  const people = await ensureSquadEmb((i, n) => { box.textContent = `Searching our squad… ${i}/${n}`; });
+  if (!slots.B) { box.hidden = true; return; }
+  const ranked = rankMatches(slots.B.embedding, people);
+  if (!ranked.length) { box.textContent = 'Squad search: no squad photos with a usable face on this phone.'; return; }
+  const top = ranked.slice(0, 3);
+  const sel = current >= 0 ? squad[current] : null;
+  const selHit = sel ? ranked.find((r) => r.p.id === sel.id) : null;
+  let warn = '';
+  if (sel && top[0].p.id !== sel.id && top[0].s >= BANDS.unsure && (!selHit || top[0].s - selHit.s >= 0.1)) {
+    warn = `<div class="bad">Looks more like #${esc(top[0].p.num)} ${esc(top[0].p.name)} than the selected player #${esc(sel.num)} ${esc(sel.name)}. Check carefully.</div>`;
+    box.classList.add('warn');
+  } else if (top[0].s < BANDS.unsure) {
+    warn = '<div>No strong match in our squad. If he claims to be our player, check carefully.</div>';
+  }
+  box.innerHTML = '<b>Squad search (whole squad):</b> ' +
+    top.map((r) => `#${esc(r.p.num)} ${esc(r.p.name)} ${Math.round(r.s * 100)}%`).join(' · ') + warn +
+    '<div class="small">A hint only, like the face score.</div>';
+}
+
+$('scanBtn').addEventListener('click', async () => {
+  const out = $('scanOut');
+  if (!ready) { out.textContent = 'Models still loading…'; await waitReady(); }
+  out.textContent = 'Reading squad photos…';
+  const people = (await ensureSquadEmb((i, n) => { out.textContent = `Reading squad photos… ${i}/${n}`; })).filter((x) => x.emb);
+  const noFace = squadEmb.size ? [...squadEmb.values()].filter((x) => !x.emb).map((x) => `#${x.p.num} ${x.p.name}`) : [];
+  if (people.length < 2) { out.textContent = 'Need at least two squad photos with a clear face.'; return; }
+  const pairs = [];
+  for (let i = 0; i < people.length; i++) for (let j = i + 1; j < people.length; j++) {
+    const s = similarity(people[i].emb, people[j].emb);
+    if (s >= BANDS.same) pairs.push({ a: people[i].p, b: people[j].p, s });
+  }
+  pairs.sort((x, y) => y.s - x.s);
+  out.innerHTML = `Checked ${people.length} photos.` +
+    (pairs.length
+      ? '<br><span style="color:var(--bad);font-weight:600">Look-alikes to check by eye:</span><br>' + pairs.map((x) => `#${esc(x.a.num)} ${esc(x.a.name)} ↔ #${esc(x.b.num)} ${esc(x.b.name)}: ${Math.round(x.s * 100)}%`).join('<br>')
+      : '<br>No look-alike pairs found.') +
+    (noFace.length ? `<br>No clear face in: ${esc(noFace.join(', '))}` : '');
+});
+
+window.faceCheck = { describe, similarity, band, human, ready: () => ready, judgeFrame, rankMatches, realHint, slots, runAbis };
 init();
