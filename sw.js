@@ -1,6 +1,6 @@
 // Saves the tools on the phone so they work with no network.
-const CACHE = 'matchday-tools-v4';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'assets/nav.js', 'checklist/', 'checklist/index.html',
+const CACHE = 'matchday-tools-v5';
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'assets/nav.js', 'checklist/', 'checklist/index.html', 'guide/', 'guide/index.html',
   'squad-book/', 'squad-book/index.html',
   'face-check/', 'face-check/index.html', 'face-check/app.js', 'face-check/vendor/human.esm.js',
   'face-check/models/blazeface.json', 'face-check/models/blazeface.bin',

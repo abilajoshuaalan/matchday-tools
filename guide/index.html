@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a5c36">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<title>Officials' Guide</title>
+<style>
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:#fafafa; color:#111; }
+  header { background:#0a5c36; color:#fff; padding:16px; }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:2px 0 0; font-size:13px; opacity:.9; }
+  main { padding:16px; max-width:640px; margin:0 auto; }
+  section { background:#fff; border:1px solid #ddd; border-radius:10px; padding:12px 14px; margin:0 0 12px; }
+  h2 { font-size:17px; color:#0a5c36; margin:0 0 6px; }
+  h2 .when { font-size:12px; font-weight:600; color:#fff; background:#0a5c36; border-radius:10px; padding:1px 8px; margin-left:6px; vertical-align:middle; }
+  ol, ul { margin:4px 0; padding-left:22px; }
+  li { margin:3px 0; }
+  b { color:#0a5c36; }
+  .rule { background:#fdecec; border:1px solid #e7b3b3; color:#7a1c1c; border-radius:10px; padding:12px 14px; margin:0 0 12px; }
+  .rule b { color:#7a1c1c; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td { border-top:1px solid #eee; padding:5px 4px; vertical-align:top; }
+  td:first-child { font-weight:600; width:38%; }
+  a { color:#0a5c36; }
+  .print { display:block; width:100%; padding:12px; font-size:16px; border-radius:8px; border:1px solid #0a5c36; background:#fff; color:#0a5c36; margin:4px 0 12px; }
+  @media print {
+    header { background:none; color:#000; padding:0 0 6px; }
+    .print, .mt-nav, .mt-offline { display:none !important; }
+    body { background:#fff; font-size:12px; padding-bottom:0 !important; }
+    main { padding:0; max-width:none; }
+    section, .rule { break-inside:avoid; padding:6px 10px; margin:0 0 6px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Officials' Guide</h1>
+  <p>How to use Matchday Tools for the NRFA 2-hour joint player check.</p>
+</header>
+<main>
+  <div class="rule"><b>Remember:</b> the official check is the <b>live FUFA record</b> plus the <b>physical licence</b>, done with <b>both club reps</b> present. The app helps you prepare and keep notes. Its face scores are <b>hints only</b>. People decide, not the app.</div>
+
+  <button class="print" type="button" onclick="print()">Print this guide</button>
+
+  <section>
+    <h2>Set up once <span class="when">any time</span></h2>
+    <ol>
+      <li>Open <b>abilajoshuaalan.github.io/matchday-tools</b> in <b>Chrome</b>.</li>
+      <li>Menu ⋮ → <b>Add to Home screen</b>. Wait for "Saved for offline use" on Home.</li>
+      <li>Allow the <b>camera</b> when asked.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>1. Squad book <span class="when">day before</span></h2>
+    <ol>
+      <li>Open each player's record in <b>FUFA Football Connect</b>.</li>
+      <li>Add him: shirt no., name, <b>FIFA ID</b>, date of birth, <b>current organisation</b>, valid-to date, and a <b>photo</b> of the record picture.</li>
+      <li>Fix every <b>red warning</b> on a card (other club, expired, suspended, same ID or name twice) with FUFA <b>before</b> matchday.</li>
+      <li>Player check → <b>Scan our squad for look-alikes</b>. Check any pair it lists by eye.</li>
+      <li>Squad book → <b>Save backup file</b> and share it with the other official's phone (<b>Load backup file</b>).</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>2. Checklist <span class="when">day before &amp; travel</span></h2>
+    <ul>
+      <li>Fill in the match details and tick each item.</li>
+      <li>Confirm the <b>GS, Chair or System Admin</b> who travels can <b>log in</b> to the FUFA system.</li>
+      <li>Bring the <b>official FUFA licence booklet</b>, charged phones, data bundle and a power bank.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>3. Player check <span class="when">at the venue, 2 h before kick-off</span></h2>
+    <p style="margin:0 0 4px">For <b>each player</b>, ours and theirs:</p>
+    <ol>
+      <li><b>Record photo:</b> pick him from the squad list, or press <b>Camera: photograph record screen</b> and point at the live FUFA record.</li>
+      <li><b>Player now:</b> press <b>Live camera</b>. He looks into the oval; it turns green and takes the photo by itself.</li>
+      <li>Press <b>Compare faces</b>. Read the hint, the <b>real-face</b> note and the <b>squad search</b> box.</li>
+      <li>Mark the six points ✓ ✗ ? (table below). Use <b>Scan licence QR code</b> if the card has one.</li>
+      <li>Both reps agree, then press <b>Cleared to play</b>, <b>Not sure</b> or <b>Disputed</b>. Press <b>Next player ›</b>.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>The six points</h2>
+    <table>
+      <tr><td>FIFA ID</td><td>Same on the licence and the record.</td></tr>
+      <tr><td>Club</td><td>Record's Current Organisation is the club fielding him.</td></tr>
+      <tr><td>Date of birth</td><td>Same on licence, record and National ID.</td></tr>
+      <tr><td>Licence valid</td><td>Valid-to date not passed; not suspended.</td></tr>
+      <tr><td>Face</td><td>Matches the record photo. No photo? Use the National ID.</td></tr>
+      <tr><td>Official booklet</td><td>Card is from the FUFA booklet and he is listed in it.</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>If something is wrong</h2>
+    <ul>
+      <li>Any ✗, or the app says "<b>looks more like</b>" another player: look again together and ask for the <b>National ID</b>.</li>
+      <li>Still in doubt: mark <b>Disputed</b>, tell the match commissioner, and <b>screenshot</b> the record and the licence.</li>
+      <li>Do not argue over the score. It is a hint, not proof.</li>
+      <li>After the match, print the <b>check log</b> (Player check → <b>Print log</b>) for any protest.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Good to know</h2>
+    <ul>
+      <li>No signal? The app still works offline. The <b>live FUFA record needs internet</b>, so bring data.</li>
+      <li>Player data stays on <b>this phone only</b>. Keep the backup file safe and do not share it outside the club.</li>
+      <li>The QR scan works in Chrome on Android only.</li>
+      <li>Good light and a straight face give better results.</li>
+    </ul>
+  </section>
+</main>
+<script src="../assets/nav.js" data-page="guide"></script>
+</body>
+</html>
