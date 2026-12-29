@@ -1,0 +1,10 @@
+# Publish only the app files; research, reports and notes stay private.
+/*
+!/index.html
+!/sw.js
+!/manifest.webmanifest
+!/icon.svg
+!/.nojekyll
+!/.gitignore
+!/squad-book/
+!/face-check/

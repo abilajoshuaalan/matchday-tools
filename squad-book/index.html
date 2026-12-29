@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0a5c36">
+<title>Club Squad Book</title>
+<style>
+  :root { --ink:#111; --muted:#666; --line:#ddd; --accent:#0a5c36; --warn:#8a5a00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color:var(--ink); background:#fafafa; }
+  header { background:var(--accent); color:#fff; padding:12px 16px; }
+  header h1 { margin:0; font-size:18px; }
+  header p { margin:2px 0 0; font-size:13px; opacity:.9; }
+  .note { background:#fff6e0; color:var(--warn); border-bottom:1px solid #f0dca8; padding:8px 16px; font-size:13px; }
+  main { padding:12px 16px; max-width:1000px; margin:0 auto; }
+  fieldset { border:1px solid var(--line); background:#fff; border-radius:8px; padding:12px; margin:0 0 12px; }
+  legend { font-weight:600; padding:0 4px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; }
+  .row label { flex:1 1 160px; font-size:13px; color:var(--muted); }
+  input, select { width:100%; padding:8px; font-size:15px; border:1px solid #ccc; border-radius:6px; margin-top:2px; }
+  button { padding:9px 14px; font-size:14px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--accent); }
+  button.danger { background:#fff; color:#a00; border-color:#a00; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0 12px; }
+  .bar input[type=search] { flex:1 1 200px; width:auto; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; overflow:hidden; display:flex; flex-direction:column; }
+  .card img, .card .nophoto { width:100%; aspect-ratio:3/4; object-fit:cover; background:#eee; display:flex; align-items:center; justify-content:center; color:#999; font-size:12px; }
+  .card .body { padding:6px 8px; font-size:13px; }
+  .card .num { font-size:20px; font-weight:700; color:var(--accent); float:right; }
+  .card .name { font-weight:600; }
+  .card .meta { color:var(--muted); font-size:12px; }
+  .card .status-provisional { color:var(--warn); font-weight:600; }
+  .card .status-suspended { color:#a00; font-weight:600; }
+  .card .actions { display:flex; gap:4px; padding:0 8px 8px; }
+  .card .actions button { flex:1; padding:5px; font-size:12px; }
+  .empty { color:var(--muted); padding:20px; text-align:center; }
+  .printhead { display:none; }
+  @media print {
+    header, .note, fieldset, .bar, .card .actions { display:none !important; }
+    body { background:#fff; }
+    .printhead { display:block; margin-bottom:8px; font-size:12px; }
+    .grid { grid-template-columns:repeat(5,1fr); gap:6px; }
+    .card { break-inside:avoid; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="clubTitle">Club Squad Book</h1>
+  <p>Offline list of our registered players, for our own matchday preparation. <a href="../" style="color:#fff">Home</a> · <a href="../face-check/" style="color:#fff">Face check</a></p>
+</header>
+<div class="note"><strong>Convenience only, not proof.</strong> This book is made by the club, so it proves nothing to the opponent or NRFA. The official check is the player's record on the FUFA system. Data stays on this device only.</div>
+<main>
+  <fieldset>
+    <legend>Club</legend>
+    <div class="row">
+      <label>Club name <input id="club" placeholder="e.g. AKALO EXPRESS FC"></label>
+      <label>Season <input id="season" placeholder="2026/27"></label>
+      <label>Copied from system on <input id="copied" type="date"></label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend id="formTitle">Add player</legend>
+    <form id="form">
+      <div class="row">
+        <label>Shirt no. <input id="f_num" type="number" min="1" max="99" required></label>
+        <label style="flex:3 1 220px">Full name (as on licence) <input id="f_name" required></label>
+      </div>
+      <div class="row">
+        <label>Licence no. <input id="f_lic"></label>
+        <label>Position
+          <select id="f_pos"><option></option><option>GK</option><option>DF</option><option>MF</option><option>FW</option></select>
+        </label>
+        <label>Status on system
+          <select id="f_status"><option>Valid</option><option>Provisional</option><option>Suspended</option></select>
+        </label>
+      </div>
+      <div class="row">
+        <label style="flex:3 1 220px">Photo (copy of the photo on the system record) <input id="f_photo" type="file" accept="image/*"></label>
+      </div>
+      <div class="bar">
+        <button type="submit" id="saveBtn">Add player</button>
+        <button type="button" class="ghost" id="cancelBtn" hidden>Cancel edit</button>
+        <span id="msg" class="meta"></span>
+      </div>
+    </form>
+  </fieldset>
+
+  <div class="bar">
+    <input type="search" id="q" placeholder="Search name, number or licence">
+    <button type="button" class="ghost" id="printBtn">Print</button>
+    <button type="button" class="ghost" id="exportBtn">Save backup file</button>
+    <button type="button" class="ghost" id="importBtn">Load backup file</button>
+    <input type="file" id="importFile" accept="application/json" hidden>
+    <span id="count" class="meta"></span>
+  </div>
+
+  <div class="printhead" id="printhead"></div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<script>
+(function () {
+  var KEY = 'squadbook.v1';
+  var state = load();
+  var editing = null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function load() {
+    try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.players)) return s; } catch (e) {}
+    return { club: '', season: '', copied: '', players: [] };
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
+    catch (e) { msg('Storage full: use smaller photos or save a backup file.'); return false; }
+  }
+  function msg(t) { $('msg').textContent = t; if (t) setTimeout(function () { if ($('msg').textContent === t) $('msg').textContent = ''; }, 4000); }
+
+  // Shrink photos so many players fit in browser storage.
+  function shrink(file) {
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onerror = reject;
+      r.onload = function () {
+        var img = new Image();
+        img.onerror = reject;
+        img.onload = function () {
+          var w = 300, h = 400, c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          var s = Math.max(w / img.width, h / img.height);
+          var dw = img.width * s, dh = img.height * s;
+          c.getContext('2d').drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+          resolve(c.toDataURL('image/jpeg', 0.75));
+        };
+        img.src = r.result;
+      };
+      r.readAsDataURL(file);
+    });
+  }
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  function render() {
+    $('club').value = state.club; $('season').value = state.season; $('copied').value = state.copied;
+    $('clubTitle').textContent = (state.club ? state.club + ' ' : '') + 'Squad Book' + (state.season ? ' ' + state.season : '');
+    $('printhead').innerHTML = '<strong>' + esc(state.club || 'Club') + ' squad ' + esc(state.season) + '</strong>. Copied from the FUFA system on ' + esc(state.copied || '(date not set)') + '. Club-made copy: convenience only, not proof.';
+    var q = $('q').value.trim().toLowerCase();
+    var list = state.players.slice().sort(function (a, b) { return (a.num || 0) - (b.num || 0); })
+      .filter(function (p) { return !q || [p.name, p.num, p.lic].join(' ').toLowerCase().indexOf(q) >= 0; });
+    $('count').textContent = state.players.length + ' player' + (state.players.length === 1 ? '' : 's') + (state.players.length > 25 ? ' (regional limit is 25)' : '');
+    if (!list.length) { $('grid').innerHTML = '<div class="empty">' + (state.players.length ? 'No match.' : 'No players yet. Add them from the FUFA system record.') + '</div>'; return; }
+    $('grid').innerHTML = list.map(function (p) {
+      var st = (p.status || 'Valid');
+      return '<div class="card">' +
+        (p.photo ? '<img alt="" src="' + p.photo + '">' : '<div class="nophoto">No photo</div>') +
+        '<div class="body"><span class="num">' + esc(p.num) + '</span><div class="name">' + esc(p.name) + '</div>' +
+        '<div class="meta">' + [esc(p.pos), p.lic ? 'Lic ' + esc(p.lic) : ''].filter(Boolean).join(' · ') + '</div>' +
+        '<div class="meta status-' + st.toLowerCase() + '">' + esc(st) + '</div></div>' +
+        '<div class="actions"><button class="ghost" data-edit="' + p.id + '">Edit</button><button class="danger" data-del="' + p.id + '">Remove</button></div></div>';
+    }).join('');
+  }
+
+  function resetForm() {
+    editing = null; $('form').reset();
+    $('formTitle').textContent = 'Add player'; $('saveBtn').textContent = 'Add player'; $('cancelBtn').hidden = true;
+  }
+
+  ['club', 'season', 'copied'].forEach(function (k) {
+    $(k).addEventListener('change', function () { state[k] = $(k).value.trim(); save(); render(); });
+  });
+
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var num = parseInt($('f_num').value, 10);
+    var clash = state.players.filter(function (p) { return p.num === num && p.id !== editing; })[0];
+    if (clash) { msg('Shirt ' + num + ' is already used by ' + clash.name + '.'); return; }
+    var file = $('f_photo').files[0];
+    var existing = editing ? state.players.filter(function (p) { return p.id === editing; })[0] : null;
+    (file ? shrink(file) : Promise.resolve(existing ? existing.photo : '')).then(function (photo) {
+      var p = { id: editing || String(Date.now()), num: num, name: $('f_name').value.trim(), lic: $('f_lic').value.trim(),
+        pos: $('f_pos').value, status: $('f_status').value, photo: photo };
+      var before = state.players.slice();
+      state.players = state.players.filter(function (x) { return x.id !== p.id; }).concat([p]);
+      if (!save()) { state.players = before; return; }
+      msg(editing ? 'Saved.' : 'Added ' + p.name + '.');
+      resetForm(); render();
+    }).catch(function () { msg('Could not read that photo.'); });
+  });
+  $('cancelBtn').addEventListener('click', resetForm);
+
+  $('grid').addEventListener('click', function (e) {
+    var id = e.target.getAttribute('data-edit'), del = e.target.getAttribute('data-del');
+    if (id) {
+      var p = state.players.filter(function (x) { return x.id === id; })[0]; if (!p) return;
+      editing = id; $('f_num').value = p.num; $('f_name').value = p.name; $('f_lic').value = p.lic || '';
+      $('f_pos').value = p.pos || ''; $('f_status').value = p.status || 'Valid'; $('f_photo').value = '';
+      $('formTitle').textContent = 'Edit player'; $('saveBtn').textContent = 'Save changes'; $('cancelBtn').hidden = false;
+      window.scrollTo({ top: $('form').offsetTop - 60, behavior: 'smooth' });
+    }
+    if (del) {
+      var d = state.players.filter(function (x) { return x.id === del; })[0];
+      if (d && confirm('Remove ' + d.name + ' from the squad book?')) {
+        state.players = state.players.filter(function (x) { return x.id !== del; }); save(); render();
+      }
+    }
+  });
+
+  $('q').addEventListener('input', render);
+  $('printBtn').addEventListener('click', function () { window.print(); });
+
+  $('exportBtn').addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify(state)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'squad-book-' + (state.season || 'backup').replace(/\W+/g, '-') + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+  $('importBtn').addEventListener('click', function () { $('importFile').click(); });
+  $('importFile').addEventListener('change', function () {
+    var f = this.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var s = JSON.parse(r.result);
+        if (!s || !Array.isArray(s.players)) throw 0;
+        if (!confirm('Replace the current book with ' + s.players.length + ' players from this file?')) return;
+        state = { club: s.club || '', season: s.season || '', copied: s.copied || '', players: s.players };
+        save(); resetForm(); render(); msg('Backup loaded.');
+      } catch (e) { msg('That is not a squad book backup file.'); }
+    };
+    r.readAsText(f); this.value = '';
+  });
+
+  render();
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('../sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>

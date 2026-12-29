@@ -1,0 +1,3 @@
+{ "name": "Matchday Tools", "short_name": "Matchday", "start_url": "./", "scope": "./", "display": "standalone",
+  "background_color": "#fafafa", "theme_color": "#0a5c36",
+  "icons": [ { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" } ] }
