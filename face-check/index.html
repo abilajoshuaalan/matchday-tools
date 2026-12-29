@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a5c36">
 <link rel="manifest" href="../manifest.webmanifest">
-<title>Matchday Face Check</title>
+<title>Player Check</title>
 <style>
   :root { --ink:#111; --muted:#666; --line:#ddd; --accent:#0a5c36; --warn:#8a5a00; --bad:#a00; }
   * { box-sizing:border-box; }
@@ -48,13 +48,32 @@
   .stepper span { flex:1; text-align:center; font-size:12px; color:var(--muted); }
   .after { background:#e9f5ee; border:1px solid #b9dcc8; border-radius:8px; padding:10px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
   .after[hidden], .stepper[hidden] { display:none; }
-  @media print { header,.note,.pair,#compare,.result,.status,.noprint { display:none !important; } body { background:#fff; } }
+  .lcheck { background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px; margin-bottom:12px; }
+  .lcheck h2 { font-size:14px; margin:0 0 6px; }
+  .lcheck input#pname { width:100%; padding:8px; font-size:15px; border:1px solid #ccc; border-radius:6px; margin-top:2px; }
+  .ref { background:#f3f7f5; border-radius:6px; padding:8px; font-size:13px; margin:8px 0; }
+  .ref b { color:var(--accent); }
+  .ref .bad { color:var(--bad); font-weight:600; }
+  .qr { margin:8px 0; }
+  .qr label.btn { display:block; font-size:14px; padding:8px; }
+  .pt { display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid #f0f0f0; }
+  .pt .q { flex:1; font-size:14px; }
+  .pt .q small { display:block; color:var(--muted); font-size:12px; }
+  .seg { display:flex; gap:4px; flex:none; }
+  .seg button { width:40px; height:36px; border-radius:6px; border:1px solid #ccc; background:#fff; font-size:16px; }
+  .seg button.on[data-v=y] { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .seg button.on[data-v=n] { background:var(--bad); color:#fff; border-color:var(--bad); }
+  .seg button.on[data-v=u] { background:#e0a800; color:#fff; border-color:#e0a800; }
+  details.flags { margin:10px 0; font-size:13px; }
+  details.flags summary { cursor:pointer; color:var(--warn); font-weight:600; }
+  details.flags ul { margin:6px 0; padding-left:18px; }
+  @media print { header,.note,.pair,#compare,.result,.lcheck,.status,.noprint { display:none !important; } body { background:#fff; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>Matchday Face Check</h1>
-  <p>Compare the player in front of you with the photo on his record.</p>
+  <h1>Player Check</h1>
+  <p>Face, FIFA ID, club, age, validity and booklet: licence against the online record.</p>
 </header>
 <div class="note"><strong>The score is a hint, not a decision.</strong> The two club representatives decide by looking at both faces. This tool was made by the club, so the opponent does not have to accept its score; agree with NRFA before relying on it. Photos stay on this phone.</div>
 <main>
@@ -92,18 +111,40 @@
     <div class="score" id="score"></div>
     <div class="verdict" id="verdict"></div>
     <p id="explain"></p>
+  </div>
+
+  <section class="lcheck" id="lcheck">
+    <h2>3. Licence vs online record</h2>
+    <label class="small">Player (name as on licence)<input id="pname" placeholder="our player or opponent"></label>
+    <div class="ref" id="refbox" hidden></div>
+    <div class="qr" id="qrBox">
+      <label class="btn ghost">Scan licence QR code<input type="file" id="qrFile" accept="image/*" capture="environment"></label>
+      <div class="small" id="qrOut"></div>
+    </div>
+    <p class="small">For each point, compare the <b>licence card</b> with the player's <b>FUFA Football Connect record</b>.</p>
+    <div id="points"></div>
+    <details class="flags">
+      <summary>Red flags: when to dig deeper</summary>
+      <ul>
+        <li>Two records with the same name but different FIFA IDs, ages or clubs: search the <b>name</b>, not only the ID.</li>
+        <li>A licence that looks different from the club's FUFA booklet (layout, colours, no QR code).</li>
+        <li>A player on the team sheet who is not in the official booklet.</li>
+        <li>Date of birth on the National ID differs from the record.</li>
+        <li>Keep evidence: screenshot the record and photograph the licence; protest in writing <b>before kick-off</b>.</li>
+      </ul>
+    </details>
     <div class="small">What did the two club reps decide?</div>
     <div class="decide">
-      <button class="btn" data-d="Same person">Same person</button>
+      <button class="btn" data-d="Cleared">Cleared to play</button>
       <button class="btn ghost" data-d="Not sure">Not sure</button>
-      <button class="btn ghost" style="color:var(--bad);border-color:var(--bad)" data-d="Different person">Different person</button>
+      <button class="btn ghost" style="color:var(--bad);border-color:var(--bad)" data-d="Disputed">Disputed</button>
     </div>
-  </div>
+  </section>
 
   <div class="after" id="afterMsg" hidden>Saved. <button type="button" class="btn" id="afterNext">Next player ›</button></div>
 
   <h3>Check log (this match)</h3>
-  <table><thead><tr><th>Time</th><th>Player</th><th>Score</th><th>Hint</th><th>Reps decided</th></tr></thead><tbody id="log"></tbody></table>
+  <table><thead><tr><th>Time</th><th>Player</th><th>Face</th><th>Checks</th><th>Reps decided</th></tr></thead><tbody id="log"></tbody></table>
   <div class="actions noprint">
     <button class="btn ghost" id="printLog">Print log</button>
     <button class="btn ghost" id="clearLog">Clear log</button>

@@ -34,6 +34,7 @@
   .card .meta { color:var(--muted); font-size:12px; }
   .card .status-provisional { color:var(--warn); font-weight:600; }
   .card .status-suspended { color:#a00; font-weight:600; }
+  .card .flag { margin-top:3px; font-size:11px; font-weight:600; color:#a00; background:#fdecec; border-radius:4px; padding:1px 4px; }
   .card .actions { display:flex; gap:4px; padding:0 8px 8px; }
   .card .actions button { flex:1; padding:5px; font-size:12px; }
   .card .actions .btn-link { flex:1; padding:5px; font-size:12px; text-align:center; border-radius:6px; background:var(--accent); color:#fff; text-decoration:none; }
@@ -71,6 +72,14 @@
       <div class="row">
         <label>Shirt no. <input id="f_num" type="number" min="1" max="99" required></label>
         <label style="flex:3 1 220px">Full name (as on licence) <input id="f_name" required></label>
+      </div>
+      <div class="row">
+        <label>FIFA ID (7 characters) <input id="f_fifa" maxlength="12" autocapitalize="characters" placeholder="e.g. 1QXPWV1"></label>
+        <label>Date of birth <input id="f_dob" type="date"></label>
+      </div>
+      <div class="row">
+        <label style="flex:2 1 200px">Current organisation (club on record) <input id="f_org" placeholder="as shown in Registration Summary"></label>
+        <label>Licence valid to <input id="f_valid" type="date"></label>
       </div>
       <div class="row">
         <label>Licence no. <input id="f_lic"></label>
@@ -152,7 +161,7 @@
     $('printhead').innerHTML = '<strong>' + esc(state.club || 'Club') + ' squad ' + esc(state.season) + '</strong>. Copied from the FUFA system on ' + esc(state.copied || '(date not set)') + '. Club-made copy: convenience only, not proof.';
     var q = $('q').value.trim().toLowerCase();
     var list = state.players.slice().sort(function (a, b) { return (a.num || 0) - (b.num || 0); })
-      .filter(function (p) { return !q || [p.name, p.num, p.lic].join(' ').toLowerCase().indexOf(q) >= 0; });
+      .filter(function (p) { return !q || [p.name, p.num, p.lic, p.fifa].join(' ').toLowerCase().indexOf(q) >= 0; });
     $('count').textContent = state.players.length + ' player' + (state.players.length === 1 ? '' : 's') + (state.players.length > 25 ? ' (regional limit is 25)' : '');
     if (!list.length) { $('grid').innerHTML = '<div class="empty">' + (state.players.length ? 'No match.' : 'No players yet. Add them from the FUFA system record.') + '</div>'; return; }
     $('grid').innerHTML = list.map(function (p) {
@@ -161,11 +170,29 @@
         (p.photo ? '<img alt="" src="' + p.photo + '">' : '<div class="nophoto">No photo</div>') +
         '<div class="body"><span class="num">' + esc(p.num) + '</span><div class="name">' + esc(p.name) + '</div>' +
         '<div class="meta">' + [esc(p.pos), p.lic ? 'Lic ' + esc(p.lic) : ''].filter(Boolean).join(' · ') + '</div>' +
-        '<div class="meta status-' + st.toLowerCase() + '">' + esc(st) + '</div></div>' +
-        '<div class="actions">' + (p.photo ? '<a class="btn-link" href="../face-check/?player=' + encodeURIComponent(p.id) + '">Face check</a>' : '') +
+        '<div class="meta">' + [p.fifa ? 'FIFA ' + esc(p.fifa) : '', p.dob ? 'Born ' + esc(fmtDate(p.dob)) + ' (' + age(p.dob) + ')' : ''].filter(Boolean).join(' · ') + '</div>' +
+        '<div class="meta status-' + st.toLowerCase() + '">' + esc(st) + (p.valid ? ' to ' + esc(fmtDate(p.valid)) : '') + '</div>' +
+        flags(p).map(function (f) { return '<div class="flag">' + esc(f) + '</div>'; }).join('') + '</div>' +
+        '<div class="actions">' + (p.photo ? '<a class="btn-link" href="../face-check/?player=' + encodeURIComponent(p.id) + '">Check player</a>' : '') +
         '<button class="ghost" data-edit="' + p.id + '">Edit</button><button class="danger" data-del="' + p.id + '">Remove</button></div></div>';
     }).join('');
   }
+
+  function fmtDate(d) { var x = String(d).split('-'); return x.length === 3 ? x[2] + '/' + x[1] + '/' + x[0] : d; }
+  function age(d) { var b = new Date(d), n = new Date(); var a = n.getFullYear() - b.getFullYear(); if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a--; return a; }
+  function norm(x) { return String(x || '').toLowerCase().replace(/football club|\bf\.?c\b|club|[^a-z0-9]/g, ''); }
+  // Problems the Tapo FC case showed: wrong club on record, expired licence, missing FIFA ID, duplicate IDs.
+  function flags(p) {
+    var f = [];
+    if (!p.fifa) f.push('No FIFA ID saved');
+    if (p.org && state.club && norm(p.org) !== norm(state.club)) f.push('Record shows another club: ' + p.org);
+    if (p.valid && p.valid < new Date().toISOString().slice(0, 10)) f.push('Licence expired');
+    if (p.status === 'Suspended') f.push('Suspended on system');
+    if (p.fifa && state.players.some(function (o) { return o.id !== p.id && o.fifa === p.fifa; })) f.push('Same FIFA ID as another player');
+    if (p.name && state.players.some(function (o) { return o.id !== p.id && norm(o.name) === norm(p.name); })) f.push('Same name as another player');
+    return f;
+  }
+  window.squadFlags = flags;
 
   function resetForm() {
     editing = null; $('form').reset();
@@ -185,7 +212,8 @@
     var existing = editing ? state.players.filter(function (p) { return p.id === editing; })[0] : null;
     (file ? shrink(file) : Promise.resolve(existing ? existing.photo : '')).then(function (photo) {
       var p = { id: editing || String(Date.now()), num: num, name: $('f_name').value.trim(), lic: $('f_lic').value.trim(),
-        pos: $('f_pos').value, status: $('f_status').value, photo: photo };
+        pos: $('f_pos').value, status: $('f_status').value, photo: photo,
+        fifa: $('f_fifa').value.trim().toUpperCase(), dob: $('f_dob').value, org: $('f_org').value.trim(), valid: $('f_valid').value };
       var before = state.players.slice();
       state.players = state.players.filter(function (x) { return x.id !== p.id; }).concat([p]);
       if (!save()) { state.players = before; return; }
@@ -201,6 +229,7 @@
       var p = state.players.filter(function (x) { return x.id === id; })[0]; if (!p) return;
       editing = id; $('f_num').value = p.num; $('f_name').value = p.name; $('f_lic').value = p.lic || '';
       $('f_pos').value = p.pos || ''; $('f_status').value = p.status || 'Valid'; $('f_photo').value = '';
+      $('f_fifa').value = p.fifa || ''; $('f_dob').value = p.dob || ''; $('f_org').value = p.org || ''; $('f_valid').value = p.valid || '';
       $('formTitle').textContent = 'Edit player'; $('saveBtn').textContent = 'Save changes'; $('cancelBtn').hidden = false;
       window.scrollTo({ top: $('form').offsetTop - 60, behavior: 'smooth' });
     }

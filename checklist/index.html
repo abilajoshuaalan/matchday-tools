@@ -67,7 +67,9 @@
   var SECTIONS = [
     { id: 'before', title: 'Day before', items: [
       ['GS / Chair / System Admin: log in to the FUFA system; every player approved and <b>shows a photo</b>'],
-      ['Copy each player into the squad book (photo, licence no., shirt no.)', 'squad'],
+      ['Each record shows <b>Current Organisation = our club</b>, the right date of birth, and a valid-to date after the match'],
+      ['Search each player\u2019s <b>name</b> for duplicate records at other clubs; fix with FUFA before matchday'],
+      ['Copy each player into the squad book (photo, FIFA ID, date of birth, club, valid-to)', 'squad'],
       ['Save a squad book backup file and send it to the second login holder'],
       ['Print or save the squad list with photos (backup only)', null, NRFA],
       ['Team manager: all physical licences in one folder; team sheet in shirt-number order'],
@@ -79,7 +81,7 @@
       ['MTN SIM and Airtel SIM, both with data'],
       ['Login details (with the login holder, never posted in WhatsApp)'],
       ['Printed squad list with photos (backup)'],
-      ['All physical licences'],
+      ['The official FUFA licence booklet only (never any other format)'],
       ['Players\u2019 <b>National IDs</b> (second face check)'],
       ['Team sheet, pens and blank protest forms']
     ]},
@@ -87,9 +89,14 @@
       ['Login holder is at the venue with a working login'],
       ['T-2h 30m: arrive; test login and signal'],
       ['T-2h: joint check with the opposing rep, <b>our players and theirs</b>'],
-      ['Open each player\u2019s online record', null, null, true],
-      ['Compare the <b>face</b> with the <b>record photo</b> (no photo? use the National ID copy)', 'face', null, true],
-      ['Physical licence matches the record (name, number, club, season)', null, null, true],
+      ['Open each player\u2019s online record (FUFA Football Connect)', null, null, true],
+      ['<b>FIFA ID</b> on licence = record', 'face', null, true],
+      ['<b>Current Organisation</b> on record = the club fielding him', null, null, true],
+      ['<b>Date of birth</b> same on licence, record and National ID', null, null, true],
+      ['Licence <b>valid to</b> date not passed; not suspended', null, null, true],
+      ['<b>Face</b> matches the record photo (no photo? use the National ID copy)', null, null, true],
+      ['Card is from the <b>official FUFA booklet</b> and the player is listed in it', null, null, true],
+      ['Anything odd? Search the player\u2019s <b>name</b> for duplicate records', null, null, true],
       ['Write down any disputed player, with time and names', null, null, true],
       ['T-40 min: captains\u2019 licence check under the referee (Rule 27)']
     ]},
@@ -108,7 +115,7 @@
       ['Print the face check log for the club file', 'face']
     ]}
   ];
-  var LINKS = { squad: ['../squad-book/', 'Open squad book'], face: ['../face-check/', 'Open face check'] };
+  var LINKS = { squad: ['../squad-book/', 'Open squad book'], face: ['../face-check/', 'Open player check'] };
 
   var state = {};
   try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}

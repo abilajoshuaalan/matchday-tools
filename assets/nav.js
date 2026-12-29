@@ -7,7 +7,7 @@
   var items = [
     { id: 'home', href: '', label: 'Home', icon: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>' },
     { id: 'squad', href: 'squad-book/', label: 'Squad', icon: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.6-.2 4.8 1.3 5.5 4.4"/>' },
-    { id: 'face', href: 'face-check/', label: 'Face check', icon: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><path d="M8.5 15c1.8 1.6 5.2 1.6 7 0"/>' },
+    { id: 'face', href: 'face-check/', label: 'Player check', icon: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><path d="M8.5 15c1.8 1.6 5.2 1.6 7 0"/>' },
     { id: 'checklist', href: 'checklist/', label: 'Checklist', icon: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/>' }
   ];
 

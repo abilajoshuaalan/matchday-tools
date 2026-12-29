@@ -129,6 +129,7 @@ function selectPlayer(i) {
   const p = squad[i];
   $('squad').value = p.id;
   clearSlot('B');
+  resetCheck(`${p.num} ${p.name}`, p);
   setSlot('A', p.photo, `${p.num} ${p.name}`);
   const u = new URL(location.href); u.searchParams.set('player', p.id); history.replaceState(null, '', u);
   updateStepper();
@@ -172,11 +173,80 @@ function onFile(input, key) {
     const f = input.files[0];
     if (!f) return;
     const src = await fileToDataURL(f);
-    if (key === 'A') { $('squad').value = ''; current = -1; updateStepper(); }
+    if (key === 'A') { $('squad').value = ''; current = -1; updateStepper(); resetCheck('', null); }
     setSlot(key, src, key === 'A' ? (f.name || 'uploaded record photo') : null);
     input.value = '';
   });
 }
+
+const POINTS = [
+  ['fifa', 'FIFA ID', 'Same on licence and record'],
+  ['club', 'Club', 'Record "Current Organisation" is this club'],
+  ['dob', 'Date of birth / age', 'Same on licence, record (and National ID)'],
+  ['valid', 'Licence valid', '"Valid to" date not passed; not suspended'],
+  ['face', 'Face', 'Player matches the record photo'],
+  ['booklet', 'Official booklet', 'Card is from the FUFA booklet, normal format, player listed'],
+];
+let pts = {};
+let faceScore = null;
+
+function renderPoints() {
+  $('points').innerHTML = POINTS.map(([k, t, d]) => `<div class="pt"><div class="q">${t}<small>${d}${k === 'face' && faceScore !== null ? ` · tool: ${faceScore}%` : ''}</small></div>` +
+    `<div class="seg" role="group" aria-label="${t}">` +
+    [['y', '✓', 'matches'], ['n', '✗', 'does not match'], ['u', '?', 'not sure']].map(([v, l, a]) =>
+      `<button type="button" data-k="${k}" data-v="${v}" aria-label="${t} ${a}" aria-pressed="${pts[k] === v}" class="${pts[k] === v ? 'on' : ''}">${l}</button>`).join('') +
+    '</div></div>').join('');
+}
+$('points').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-k]'); if (!b) return;
+  pts[b.dataset.k] = pts[b.dataset.k] === b.dataset.v ? undefined : b.dataset.v;
+  renderPoints();
+});
+
+function fmtDate(d) { const x = String(d || '').split('-'); return x.length === 3 ? `${x[2]}/${x[1]}/${x[0]}` : (d || '—'); }
+function showRef(p) {
+  const box = $('refbox');
+  if (!p) { box.hidden = true; box.innerHTML = ''; return; }
+  let club = '';
+  try { club = (JSON.parse(localStorage.getItem(SQUAD_KEY)) || {}).club || ''; } catch (e) { /* ignore */ }
+  const today = new Date().toISOString().slice(0, 10);
+  const expired = p.valid && p.valid < today;
+  box.hidden = false;
+  box.innerHTML = 'Our saved copy of the record: ' +
+    `FIFA ID <b>${esc(p.fifa || '—')}</b> · born <b>${esc(fmtDate(p.dob))}</b> · club <b>${esc(p.org || club || '—')}</b> · ` +
+    `valid to <b class="${expired ? 'bad' : ''}">${esc(fmtDate(p.valid))}${expired ? ' (EXPIRED)' : ''}</b>` +
+    (p.status && p.status !== 'Valid' ? ` · <span class="bad">${esc(p.status)}</span>` : '') +
+    '<br><span class="small">Still open the live FUFA record: this copy may be out of date.</span>';
+}
+
+function resetCheck(name, player) {
+  pts = {}; faceScore = null;
+  $('pname').value = name || '';
+  $('qrOut').textContent = '';
+  showRef(player || null);
+  renderPoints();
+}
+
+// Licence QR: read from a photo using the phone's built-in barcode reader, where available.
+const qrSupported = 'BarcodeDetector' in window;
+if (!qrSupported) { $('qrBox').querySelector('label').style.display = 'none'; $('qrOut').textContent = 'QR scan not supported in this browser (use Chrome on Android).'; }
+$('qrFile').addEventListener('change', async () => {
+  const f = $('qrFile').files[0]; $('qrFile').value = '';
+  if (!f || !qrSupported) return;
+  $('qrOut').textContent = 'Reading QR…';
+  try {
+    const img = await loadImage(await fileToDataURL(f));
+    const codes = await new window.BarcodeDetector({ formats: ['qr_code'] }).detect(img);
+    if (!codes.length) { $('qrOut').textContent = 'No QR code found. Hold the phone closer, in good light.'; return; }
+    const text = codes[0].rawValue || '';
+    const want = current >= 0 && squad[current] ? (squad[current].fifa || '') : '';
+    const hit = want && text.toUpperCase().includes(want.toUpperCase());
+    const isLink = /^https?:\/\//i.test(text);
+    $('qrOut').innerHTML = `QR says: <b>${esc(text.length > 160 ? text.slice(0, 160) + '…' : text)}</b>` +
+      (want ? (hit ? ` <span style="color:var(--accent);font-weight:600">contains FIFA ID ${esc(want)}</span>` : ` <span class="bad" style="color:var(--bad);font-weight:600">does not contain FIFA ID ${esc(want)}</span>`) : '') +
+      (isLink ? '<br><span class="small">It is a web link. Open it only if it is a FUFA or FIFA address.</span>' : '');
+  } catch (e) { $('qrOut').textContent = 'Could not read that photo.'; }
+});
 
 $('compare').addEventListener('click', () => {
   if (!slots.A || !slots.B) return;
@@ -189,22 +259,27 @@ $('compare').addEventListener('click', () => {
   $('score').textContent = Math.round(s * 100) + '%';
   $('verdict').textContent = b.text;
   $('explain').textContent = 'Now look at both faces yourselves: eyes, nose, ears, hairline, scars. If unsure, ask for the National ID and record a protest before kick-off.';
-  last = { t: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), player: slots.A.label || '', score: Math.round(s * 100), hint: b.text };
+  faceScore = Math.round(s * 100);
+  renderPoints();
   r.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 });
 
+
 document.querySelectorAll('.decide .btn').forEach((btn) => btn.addEventListener('click', () => {
-  if (!last) return;
+  const name = $('pname').value.trim();
+  if (!name) { $('pname').focus(); $('pname').placeholder = 'Enter the player name first'; return; }
+  const sym = { y: '✓', n: '✗', u: '?' };
+  const SHORT = { fifa: 'ID', club: 'Club', dob: 'DOB', valid: 'Valid', face: 'Face', booklet: 'Booklet' };
+  const checks = POINTS.map(([k]) => `${SHORT[k]} ${sym[pts[k]] || '–'}`).join(', ');
   const log = readLog();
-  log.push({ ...last, decided: btn.dataset.d });
+  log.push({ t: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), player: name,
+    score: faceScore, hint: faceScore === null ? '' : band(faceScore / 100).text, checks, decided: btn.dataset.d });
   localStorage.setItem(LOG_KEY, JSON.stringify(log));
-  last = null;
   renderLog();
   $('result').style.display = 'none';
   updateStepper();
-  if (current >= 0 && current < squad.length - 1) {
-    $('afterMsg').hidden = false;
-  }
+  resetCheck('', null);
+  if (current >= 0 && current < squad.length - 1) $('afterMsg').hidden = false;
 }));
 
 function readLog() { try { return JSON.parse(localStorage.getItem(LOG_KEY)) || []; } catch (e) { return []; } }
@@ -212,7 +287,7 @@ function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&am
 function renderLog() {
   const rows = readLog();
   $('log').innerHTML = rows.length
-    ? rows.map((r) => `<tr><td>${esc(r.t)}</td><td>${esc(r.player)}</td><td>${esc(r.score)}%</td><td>${esc(r.hint)}</td><td><strong>${esc(r.decided)}</strong></td></tr>`).join('')
+    ? rows.map((r) => `<tr><td>${esc(r.t)}</td><td>${esc(r.player)}</td><td>${r.score == null ? '–' : esc(r.score) + '%'}</td><td>${esc(r.checks || r.hint || '')}</td><td><strong>${esc(r.decided)}</strong></td></tr>`).join('')
     : '<tr><td colspan="5" class="small">No checks yet.</td></tr>';
 }
 $('printLog').addEventListener('click', () => window.print());
@@ -222,6 +297,7 @@ onFile($('fileA'), 'A');
 onFile($('fileB'), 'B');
 onFile($('camB'), 'B');
 renderLog();
+renderPoints();
 loadSquad();
 $('afterNext').addEventListener('click', () => { $('afterMsg').hidden = true; selectPlayer(current + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 
